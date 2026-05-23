@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <!-- Viewport: prevent browser zoom on mobile, full screen -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DeadBox - Zombie Shooter</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: #060608;
+      overflow: hidden;
+      font-family: 'Courier New', monospace;
+    }
+
+    #game-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    #game-container canvas {
+      display: block;
+    }
+
+    /* Touch control overlay — positioned by TouchControls.js */
+    #touch-overlay {
+      touch-action: none;
+    }
+  </style>
+
+  <!-- External stylesheet (global resets, mobile styles, lobby inputs) -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div id="game-container"></div>
+
+  <!-- Phaser 3 (CDN — no build step needed) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+
+  <!-- Socket.io client (loaded from the server when running node server.js)
+       Falls back to CDN if not available (solo/live-server mode).
+       TouchControls / LobbyScene handle the offline case gracefully. -->
+  <script>
+    // Try to load socket.io from the local server; if it fails (live-server / static host),
+    // define a no-op stub so the rest of the code doesn't crash.
+    (function () {
+      var script = document.createElement('script');
+      script.src = '/socket.io/socket.io.js';
+      script.onerror = function () {
+        // Define a minimal stub so gameNetwork.connect() fails gracefully
+        window.io = function () {
+          var stub = {
+            on: function () { return stub; },
+            emit: function () { },
+            id: 'offline-' + Math.random().toString(36).slice(2)
+          };
+          // Trigger connect_error after a tick
+          setTimeout(function () {
+            var cbs = stub._cbs && stub._cbs['connect_error'];
+            if (cbs) cbs.forEach(function (cb) { cb(new Error('No server')); });
+          }, 100);
+          stub._cbs = {};
+          return {
+            on: function (ev, cb) {
+              stub._cbs[ev] = stub._cbs[ev] || [];
+              stub._cbs[ev].push(cb);
+            },
+            emit: function () { },
+            id: stub.id
+          };
+        };
+        console.warn('[DeadBox] No socket.io server found — running in offline mode.');
+      };
+      document.head.appendChild(script);
+    })();
+  </script>
+
+  <!-- Systems (load before scenes that use them) -->
+  <script src="js/systems/WeaponSystem.js"></script>
+  <script src="js/systems/WaveSystem.js"></script>
+  <script src="js/systems/NetworkSystem.js"></script>
+
+  <!-- Utilities -->
+  <script src="js/utils/TouchControls.js"></script>
+
+  <!-- Entities -->
+  <script src="js/entities/Player.js"></script>
+  <script src="js/entities/Zombie.js"></script>
+  <script src="js/entities/Bullet.js"></script>
+  <script src="js/entities/WeaponDrop.js"></script>
+
+  <!-- Scenes (order: Boot → Lobby → Game → UI) -->
+  <script src="js/scenes/BootScene.js"></script>
+  <script src="js/scenes/LobbyScene.js"></script>
+  <script src="js/scenes/GameScene.js"></script>
+  <script src="js/scenes/UIScene.js"></script>
+
+  <!-- Entry point -->
+  <script src="js/main.js"></script>
+</body>
+
+</html>

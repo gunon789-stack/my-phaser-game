@@ -1,0 +1,126 @@
+/* ============================================================
+   style.css — DeadBox Zombie Shooter
+   External stylesheet linked from index.html
+   ============================================================ */
+
+/* ── Global Reset ─────────────────────────────────────────── */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #060608;
+  overflow: hidden;
+  font-family: 'Courier New', Courier, monospace;
+  color: #e0e0e0;
+  /* Prevent tap highlight on mobile */
+  -webkit-tap-highlight-color: transparent;
+  /* Prevent text selection during gameplay */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── Game Container ─────────────────────────────────────────── */
+#game-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+#game-container canvas {
+  display: block;
+  /* Crisp pixel rendering for the game */
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ── Touch Overlay ─────────────────────────────────────────── */
+/* Full-screen div that holds virtual joystick + buttons */
+#touch-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;   /* children selectively enable pointer-events */
+  z-index: 1000;
+  /* Prevent the whole overlay from processing touch scroll */
+  touch-action: none;
+  /* Prevent text selection when holding buttons */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── Joystick Area ─────────────────────────────────────────── */
+#joy-area {
+  /* Positioned bottom-left by TouchControls.js via inline styles */
+  touch-action: none;
+}
+
+#joy-base {
+  /* Styled by TouchControls.js; this just ensures no tap delay */
+  touch-action: none;
+}
+
+#joy-knob {
+  /* Smooth transition handled inline; keep touch-action none */
+  touch-action: none;
+  will-change: transform;
+}
+
+/* ── Action Buttons ─────────────────────────────────────────── */
+#btn-area div {
+  /* All buttons: consistent tap appearance */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+/* ── Lobby HTML Inputs ─────────────────────────────────────── */
+/* LobbyScene creates <input> elements via JS — these styles
+   ensure they look consistent across browsers */
+input[type="text"] {
+  background: #0d1a28;
+  border: 1px solid #2a4a6a;
+  border-radius: 4px;
+  color: #e0e0e0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  padding: 0 8px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input[type="text"]:focus {
+  border-color: #4a8ab8;
+  box-shadow: 0 0 0 2px rgba(74, 138, 184, 0.25);
+}
+input[type="text"]::placeholder {
+  color: #334455;
+}
+
+/* ── Mobile-specific overrides ─────────────────────────────── */
+@media (max-width: 768px) {
+  /* Give input text slightly larger font on small screens */
+  input[type="text"] {
+    font-size: 16px; /* prevents iOS zoom-on-focus */
+  }
+
+  /* Ensure canvas fills smaller screens correctly */
+  #game-container canvas {
+    max-width: 100vw;
+    max-height: 100vh;
+  }
+}
+
+/* ── Prevent overscroll on iOS ─────────────────────────────── */
+html {
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: auto;
+}
