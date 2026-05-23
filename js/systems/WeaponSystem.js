@@ -224,15 +224,32 @@ class WeaponSystem {
     const alreadyOwned = this.ownedWeapons.includes(weaponKey);
     if (!alreadyOwned) {
       this.ownedWeapons.push(weaponKey);
-      this.ammo[weaponKey] = WEAPONS[weaponKey].maxAmmo;
+      this.addAmmo(weaponKey, this.getMaxAmmo(weaponKey));
     } else {
-      const max = WEAPONS[weaponKey].maxAmmo;
+      const max = this.getMaxAmmo(weaponKey);
       if (max !== Infinity) {
-        this.ammo[weaponKey] = Math.min(max, Math.floor((this.ammo[weaponKey] || 0) + max * 0.5));
+        this.addAmmo(weaponKey, Math.floor(max * 0.5));
       }
     }
-    this.currentIndex = this.ownedWeapons.indexOf(weaponKey);
+    this.equipWeapon(weaponKey);
     return { weapon: this.current, wasOwned: alreadyOwned };
+  }
+
+  equipWeapon(weaponKey) {
+    const idx = this.ownedWeapons.indexOf(weaponKey);
+    if (idx !== -1) {
+      this.currentIndex = idx;
+    }
+  }
+
+  addAmmo(weaponKey, amount) {
+    const max = this.getMaxAmmo(weaponKey);
+    if (max === Infinity) return;
+    this.ammo[weaponKey] = Math.min(max, (this.ammo[weaponKey] || 0) + amount);
+  }
+
+  getMaxAmmo(weaponKey) {
+    return WEAPONS[weaponKey] ? WEAPONS[weaponKey].maxAmmo : 0;
   }
 
   // ─── Firing ─────────────────────────────────────────────────

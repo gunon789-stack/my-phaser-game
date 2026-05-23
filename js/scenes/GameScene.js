@@ -30,8 +30,7 @@ class GameScene extends Phaser.Scene {
 
     // Collections
     this.zombies = [];
-    this.drops = [];
-    this.fireballs = null;       // physics group (created in _setupFireballs)
+    this.weaponDrops = null;     // physics group (created in _setupPhysics)
     this.remotePlayers = new Map();
 
     const W = this.scale.width;
@@ -132,7 +131,7 @@ class GameScene extends Phaser.Scene {
       z.update(pos.x, pos.y, this.walls);
     }
 
-    this._checkDropPickups(pos.x, pos.y);
+    // Pickup check is handled by physics overlap now
 
     // Wave completion
     if (this.waveSystem.waveComplete && !this.waveTransitioning) {
@@ -428,6 +427,39 @@ class GameScene extends Phaser.Scene {
     this._emitUIState();
   }
 
+  _onPickupWeapon(player, drop) {
+    console.log('[Pickup] Triggered!', drop.weaponKey);
+    if (!drop.active) return;
+
+    // Equip and add ammo
+    const result = this.weaponSystem.pickUp(drop.weaponKey);
+
+    // UI Feedback
+    this.cameras.main.flash(200, 255, 255, 100, false);
+    const wName = WEAPONS[drop.weaponKey].name.toUpperCase();
+    if (result.wasOwned) {
+      this.events.emit('showNotification', {
+        message: `🎉 ${this.myName} +50% Ammo: ${wName}!`,
+        color: '#00e5ff',
+        duration: 2000
+      });
+    } else {
+      this.events.emit('showNotification', {
+        message: `🎉 ${this.myName} picked up ${wName}!`,
+        color: '#ffcc00',
+        duration: 2500
+      });
+    }
+
+    // Network sync
+    if (!this.isSolo) gameNetwork.pickupWeapon(drop.weaponKey);
+
+    // Destroy the drop
+    drop.destroy();
+
+    this._emitUIState();
+  }
+
   _onWaveComplete() {
     if (this.spawnTimer) { this.spawnTimer.destroy(); this.spawnTimer = null; }
     this.events.emit('waveComplete', this.waveSystem.wave);
@@ -634,10 +666,20 @@ class GameScene extends Phaser.Scene {
 
   _setupPhysics() {
     this.physics.world.setBounds(0, 0, this.scale.width, this.scale.height);
+    this.weaponDrops = this.physics.add.group();
   }
 
   _setupCollisions() {
     this.physics.add.collider(this.player.sprite, this.walls);
+
+    // Weapon pickup overlap
+    this.physics.add.overlap(
+      this.player.sprite,
+      this.weaponDrops,
+      this._onPickupWeapon,
+      null,
+      this
+    );
   }
 
   _setupInput() {
@@ -763,32 +805,10 @@ class GameScene extends Phaser.Scene {
       : Object.keys(WEAPONS).filter(k => k !== 'PISTOL');
     const key = keys[Phaser.Math.Between(0, keys.length - 1)];
     const drop = new WeaponDrop(this, x, y, key);
-    this.drops.push(drop);
+    this.weaponDrops.add(drop);
   }
 
-  _checkDropPickups(px, py) {
-    for (let i = this.drops.length - 1; i >= 0; i--) {
-      const drop = this.drops[i];
-      if (!drop.alive) { this.drops.splice(i, 1); continue; }
-      if (drop.overlaps(px, py)) {
-        const result = this.weaponSystem.pickUp(drop.weaponKey);
-        drop.destroy();
-        this.drops.splice(i, 1);
-        this._emitUIState();
-        this.cameras.main.flash(200, 255, 255, 100, false);
-
-        // Pickup notification with player name
-        const wName = WEAPONS[drop.weaponKey].name.toUpperCase();
-        if (result.wasOwned) {
-          this.events.emit('showNotification', `🎉 ${this.myName} +50% Ammo: ${wName}!`, '#00e5ff');
-        } else {
-          this.events.emit('showNotification', `🎉 ${this.myName} picked up ${wName}!`, '#ffcc00');
-        }
-
-        if (!this.isSolo) gameNetwork.pickupWeapon(drop.weaponKey);
-      }
-    }
-  }
+  // Weapon pickup handled by physics overlap callback (_onPickupWeapon)
 
   // REMOVED: tryUpgrade() — no manual upgrade shop (auto-upgrade on wave complete)
 

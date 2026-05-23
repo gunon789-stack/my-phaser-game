@@ -1,19 +1,26 @@
 // WeaponDrop.js — Weapon pickup as colored box with "?" symbol
 
-class WeaponDrop {
+class WeaponDrop extends Phaser.GameObjects.Sprite {
   constructor(scene, x, y, weaponKey) {
+    super(scene, x, y, `drop_box_${weaponKey}`);
     this.scene = scene;
     this.weaponKey = weaponKey;
     this.alive = true;
 
+    // Check if texture exists, if not generate it
     const weaponDef = WEAPONS[weaponKey];
     const boxColor = weaponDef.boxColor || 0x8b6914;
-
     this._createTextures(scene, weaponKey, boxColor);
 
-    // Box sprite
-    this.sprite = scene.add.sprite(x, y, `drop_box_${weaponKey}`);
-    this.sprite.setDepth(5);
+    // Add to scene and enable physics
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+    this.setDepth(5);
+
+    // Physics body setup
+    this.body.setImmovable(true);
+    this.body.setAllowGravity(false);
+    this.body.setSize(32, 32);
 
     // "?" label on top
     this.qLabel = scene.add.text(x, y, '?', {
@@ -36,7 +43,7 @@ class WeaponDrop {
 
     // Floating + pulsing animation
     scene.tweens.add({
-      targets: [this.sprite, this.qLabel],
+      targets: [this, this.qLabel],
       scaleX: { from: 0.9, to: 1.1 },
       scaleY: { from: 0.9, to: 1.1 },
       alpha: { from: 0.75, to: 1.0 },
@@ -48,7 +55,7 @@ class WeaponDrop {
 
     // Gentle vertical bob
     scene.tweens.add({
-      targets: [this.sprite, this.qLabel, this.label],
+      targets: [this, this.qLabel, this.label],
       y: `+=${4}`,
       duration: 800,
       yoyo: true,
@@ -86,21 +93,25 @@ class WeaponDrop {
     g.destroy();
   }
 
+  // physics.add.overlap uses the body, so overlaps() is no longer strictly needed for physics,
+  // but keeping it for compatibility if used elsewhere.
   overlaps(px, py, radius = 28) {
-    if (!this.alive || !this.sprite || !this.sprite.active) return false;
-    const dx = this.sprite.x - px;
-    const dy = this.sprite.y - py;
+    if (!this.active || !this.body) return false;
+    const dx = this.x - px;
+    const dy = this.y - py;
     return Math.sqrt(dx * dx + dy * dy) < radius;
   }
 
   destroy() {
-    if (!this.alive) return;
+    if (!this.active) return;
     this.alive = false;
-    [this.sprite, this.qLabel, this.label].forEach(obj => {
+    [this.qLabel, this.label].forEach(obj => {
       if (obj && obj.active) {
         this.scene.tweens.killTweensOf(obj);
         obj.destroy();
       }
     });
+    this.scene.tweens.killTweensOf(this);
+    super.destroy();
   }
 }
